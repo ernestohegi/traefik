@@ -2,10 +2,18 @@ services:
   traefik:
     image: traefik:v3
     restart: unless-stopped
+    environment:
+      - TRAEFIK_HOST=${TRAEFIK_HOST}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - ADMIN_USER=${ADMIN_USER}
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
+      - MY_EMAIL=${MY_EMAIL}
+      - MY_DOMAIN_WILDCARD=${MY_DOMAIN_WILDCARD}
+
     command:
       # Observability
       - --log.level=INFO
-      - --accesslog=TRUE
+      - --accesslog=true
       - --metrics.prometheus=true
 
       # API & dashboard
@@ -20,7 +28,12 @@ services:
       # Entrypoints
       - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
-
+      - --certificatesresolvers.myresolver.acme.dnschallenge=true
+      - --certificatesresolvers.myresolver.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.myresolver.acme.email=${MY_EMAIL}
+      - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.myresolver.acme.domains=${MY_DOMAIN_WILDCARD}
+    
     ports:
       - 80:80
       - 443:443
@@ -28,11 +41,7 @@ services:
     volumes:
       # So that Traefik can listen to Docker events
       - /var/run/docker.sock:/var/run/docker.sock
-
-    environment:
-      - TRAEFIK_HOST=${TRAEFIK_HOST}
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
-      - ADMIN_USER=${ADMIN_USER}
+      - /letsencrypt/acme.json:/letsencrypt/acme.json
 
     labels:
       # Enable self-routing
@@ -46,9 +55,15 @@ services:
 
       # Prometheus metrics
       - traefik.http.routers.prometheus.rule=Host(`${TRAEFIK_HOST}`) && Path(`/metrics`)
-      - traefik.http.routers.prometheus.entrypoints=web
+      - traefik.http.routers.prometheus.entrypoints=websecure
       - traefik.http.routers.prometheus.service=prometheus@internal
       - traefik.http.routers.prometheus.middlewares=myauth
+
+      # HTTP -> HTTPS
+      - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
+      - traefik.http.routers.http-catchall.entrypoints=web
+      - traefik.http.routers.http-catchall.rule=HostRegexp(`{host:.+}`)
+      - traefik.http.routers.http-catchall.middlewares=redirect-to-https
 
     networks:
       - web
