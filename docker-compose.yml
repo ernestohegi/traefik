@@ -8,7 +8,6 @@ services:
       - ADMIN_USER=${ADMIN_USER}
       - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
       - MY_EMAIL=${MY_EMAIL}
-      - MY_DOMAIN_WILDCARD=${MY_DOMAIN_WILDCARD}
 
     command:
       # Observability
@@ -50,6 +49,9 @@ services:
 
       # Dashboard router
       - traefik.http.routers.mydashboard.rule=Host(`${TRAEFIK_HOST}`)
+      - traefik.http.routers.mydashboard.entrypoints=websecure
+      - traefik.http.routers.mydashboard.tls=true
+      - traefik.http.routers.mydashboard.tls.certresolver=myresolver
       - traefik.http.routers.mydashboard.service=api@internal
       - traefik.http.routers.mydashboard.middlewares=myauth
       - traefik.http.middlewares.myauth.basicauth.users=${ADMIN_USER}:${ADMIN_PASSWORD}
