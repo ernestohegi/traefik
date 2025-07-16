@@ -1,0 +1,58 @@
+services:
+  traefik:
+    image: traefik:v3
+    restart: unless-stopped
+    command:
+      # Observability
+      - --log.level=INFO
+      - --accesslog=TRUE
+      - --metrics.prometheus=true
+
+      # API & dashboard
+      - --api.insecure=false
+      - --api.dashboard=true
+      - --api.debug=true
+
+      # Providers
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+
+      # Entrypoints
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+
+    ports:
+      - 80:80
+      - 443:443
+
+    volumes:
+      # So that Traefik can listen to Docker events
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    environment:
+      - TRAEFIK_HOST=${TRAEFIK_HOST}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - ADMIN_USER=${ADMIN_USER}
+
+    labels:
+      # Enable self-routing
+      - traefik.enable=true
+
+      # Dashboard router
+      - traefik.http.routers.mydashboard.rule=Host(`${TRAEFIK_HOST}`)
+      - traefik.http.routers.mydashboard.service=api@internal
+      - traefik.http.routers.mydashboard.middlewares=myauth
+      - traefik.http.middlewares.myauth.basicauth.users=${ADMIN_USER}:${ADMIN_PASSWORD}
+
+      # Prometheus metrics
+      - traefik.http.routers.prometheus.rule=Host(`${TRAEFIK_HOST}`) && Path(`/metrics`)
+      - traefik.http.routers.prometheus.entrypoints=web
+      - traefik.http.routers.prometheus.service=prometheus@internal
+      - traefik.http.routers.prometheus.middlewares=myauth
+
+    networks:
+      - web
+
+networks:
+  web:
+    external: true
