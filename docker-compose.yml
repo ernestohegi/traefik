@@ -14,8 +14,7 @@ services:
       - --log.level=INFO
       - --accesslog=true
       - --metrics.prometheus=true
-      - --metrics.prometheus.addEntryPointsLabels=true
-      - --metrics.prometheus.addServicesLabels=true
+      - --accesslog.format=json
 
       # API & dashboard
       - --api.insecure=false
@@ -27,7 +26,6 @@ services:
       - --providers.docker.exposedByDefault=false
 
       # Entrypoints
-      - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
 
       # HTTPS Cert
@@ -37,7 +35,6 @@ services:
       - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
     
     ports:
-      - 80:80
       - 443:443
 
     volumes:
