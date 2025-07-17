@@ -14,6 +14,8 @@ services:
       - --log.level=INFO
       - --accesslog=true
       - --metrics.prometheus=true
+      - --metrics.prometheus.addEntryPointsLabels=true
+      - --metrics.prometheus.addServicesLabels=true
 
       # API & dashboard
       - --api.insecure=false
@@ -59,14 +61,10 @@ services:
       # Prometheus metrics
       - traefik.http.routers.prometheus.rule=Host(`${TRAEFIK_HOST}`) && Path(`/metrics`)
       - traefik.http.routers.prometheus.entrypoints=websecure
+      - traefik.http.routers.prometheus.tls=true
+      - traefik.http.routers.prometheus.tls.certresolver=myresolver
       - traefik.http.routers.prometheus.service=prometheus@internal
       - traefik.http.routers.prometheus.middlewares=myauth
-
-      # HTTP -> HTTPS
-      - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
-      - traefik.http.routers.http-catchall.entrypoints=web
-      - traefik.http.routers.http-catchall.rule=HostRegexp(`{host:.+}`)
-      - traefik.http.routers.http-catchall.middlewares=redirect-to-https
 
     networks:
       - web
