@@ -15,6 +15,8 @@ services:
       - --accesslog=true
       - --metrics.prometheus=true
       - --accesslog.format=json
+      - --metrics.prometheus.addEntryPointsLabels=true
+      - --metrics.prometheus.addServicesLabels=true
 
       # API & dashboard
       - --api.insecure=false
@@ -27,15 +29,17 @@ services:
 
       # Entrypoints
       - --entrypoints.websecure.address=:443
+      - --entrypoints.web.address=:80
 
       # HTTPS Cert
       - --certificatesresolvers.myresolver.acme.dnschallenge=true
       - --certificatesresolvers.myresolver.acme.dnschallenge.provider=cloudflare
       - --certificatesresolvers.myresolver.acme.email=${MY_EMAIL}
       - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
-    
+
     ports:
       - 443:443
+      - 80:80
 
     volumes:
       # So that Traefik can listen to Docker events
@@ -54,6 +58,12 @@ services:
       - traefik.http.routers.mydashboard.service=api@internal
       - traefik.http.routers.mydashboard.middlewares=myauth
       - traefik.http.middlewares.myauth.basicauth.users=${ADMIN_USER}:${ADMIN_PASSWORD}
+
+      # HTTP -> HTTPS
+      - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
+      - traefik.http.routers.http-catchall.entrypoints=web
+      - traefik.http.routers.http-catchall.rule=HostRegexp(`{host:.+}`)
+      - traefik.http.routers.http-catchall.middlewares=redirect-to-https
 
       # Prometheus metrics
       - traefik.http.routers.prometheus.rule=Host(`${TRAEFIK_HOST}`) && Path(`/metrics`)
