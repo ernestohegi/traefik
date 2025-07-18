@@ -1,7 +1,0 @@
-http:
-  middlewares:
-    myauth:
-      basicAuth:
-        users:
-          - "${ADMIN_USER}:${ADMIN_PASSWORD}"
-
