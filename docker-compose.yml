@@ -75,7 +75,7 @@ services:
       - traefik.http.routers.prometheus.tls=true
       - traefik.http.routers.prometheus.tls.certresolver=myresolver
       - traefik.http.routers.prometheus.service=prometheus@internal
-      - traefik.http.routers.prometheus.middlewares=myauth
+      - traefik.http.routers.prometheus.middlewares=myauth@file
 
     networks:
       - web
