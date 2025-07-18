@@ -37,6 +37,10 @@ services:
       - --certificatesresolvers.myresolver.acme.email=${MY_EMAIL}
       - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
 
+      # Basic Auth
+      - --providers.file.directory=/etc/traefik/
+      - --providers.file.watch=true
+
     ports:
       - 443:443
       - 80:80
@@ -45,6 +49,7 @@ services:
       # So that Traefik can listen to Docker events
       - /var/run/docker.sock:/var/run/docker.sock
       - /letsencrypt/acme.json:/letsencrypt/acme.json
+      - ./middlewares.yml:/etc/traefik/middlewares.yml
 
     labels:
       # Enable self-routing
@@ -56,8 +61,7 @@ services:
       - traefik.http.routers.mydashboard.tls=true
       - traefik.http.routers.mydashboard.tls.certresolver=myresolver
       - traefik.http.routers.mydashboard.service=api@internal
-      - traefik.http.routers.mydashboard.middlewares=myauth
-      - traefik.http.middlewares.myauth.basicauth.users=${ADMIN_USER}:${ADMIN_PASSWORD}
+      - traefik.http.routers.mydashboard.middlewares=myauth@file
 
       # HTTP -> HTTPS
       - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
