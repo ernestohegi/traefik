@@ -11,10 +11,11 @@ services:
 
     command:
       # Observability
-      - --log.level=INFO
+      - --log.level=DEBUG
+      - --log.format=json
       - --accesslog=true
+      - --accesslog.format=json
       - --metrics.prometheus=true
-      #- --accesslog.format=json
       - --metrics.prometheus.addEntryPointsLabels=true
       - --metrics.prometheus.addServicesLabels=true
 
