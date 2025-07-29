@@ -13,8 +13,10 @@ services:
       # Observability
       - --log.level=DEBUG
       - --log.format=json
+      - --log.filePath=/var/log/traefik/traefik.log
       - --accesslog=true
       - --accesslog.format=json
+      - --accesslog.filePath=/var/log/traefik/access.log
       - --metrics.prometheus=true
       - --metrics.prometheus.addEntryPointsLabels=true
       - --metrics.prometheus.addServicesLabels=true
@@ -47,6 +49,7 @@ services:
       # So that Traefik can listen to Docker events
       - /var/run/docker.sock:/var/run/docker.sock
       - /letsencrypt/acme.json:/letsencrypt/acme.json
+      - /var/log/traefik:/var/log/traefik
 
     labels:
       # Enable self-routing
