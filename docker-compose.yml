@@ -14,7 +14,7 @@ services:
       - --log.level=INFO
       - --accesslog=true
       - --metrics.prometheus=true
-      - --accesslog.format=json
+      #- --accesslog.format=json
       - --metrics.prometheus.addEntryPointsLabels=true
       - --metrics.prometheus.addServicesLabels=true
 
@@ -25,6 +25,7 @@ services:
 
       # Providers
       - --providers.docker=true
+      - --providers.docker.watch=true
       - --providers.docker.exposedByDefault=false
 
       # Entrypoints
@@ -72,6 +73,11 @@ services:
       - traefik.http.routers.prometheus.tls.certresolver=myresolver
       - traefik.http.routers.prometheus.service=prometheus@internal
       - traefik.http.routers.prometheus.middlewares=myauth
+
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
     networks:
       - web
