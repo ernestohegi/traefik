@@ -11,7 +11,7 @@ services:
 
     command:
       # Observability
-      - --log.level=DEBUG
+      - --log.level=INFO
       - --log.format=json
       - --log.filePath=/var/log/traefik/traefik.log
       - --accesslog=true
