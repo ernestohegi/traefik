@@ -48,7 +48,7 @@ services:
     volumes:
       # So that Traefik can listen to Docker events
       - /var/run/docker.sock:/var/run/docker.sock
-      - /letsencrypt/acme.json:/letsencrypt/acme.json
+      - /letsencrypt:/letsencrypt
       - /var/log/traefik:/var/log/traefik
 
     labels:
