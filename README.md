@@ -51,7 +51,7 @@ flowchart LR
    chmod 600 .env
    ```
 
-4. Fill in `.env` with the following values.
+4. Fill in `.env` with the following values. Use the [password generation steps](#generate-a-dashboard-and-metrics-password) to set the credentials.
 
    | Variable | Value |
    | --- | --- |
@@ -61,8 +61,6 @@ flowchart LR
    | `CF_DNS_API_TOKEN` | Cloudflare DNS API token |
    | `MY_EMAIL` | Email address for ACME registration. Add this variable to `.env`. |
 
-   Generate the hash with `htpasswd -nB admin` (available in `apache2-utils` on Debian and Ubuntu). Set `ADMIN_USER` to the username before the colon and `ADMIN_PASSWORD` to the hash after it. Single quotes preserve the dollar signs in the hash.
-
 5. Validate and start the Compose project, then open `https://<TRAEFIK_HOST>/dashboard/`. Keep the trailing slash.
 
    ```sh
@@ -70,6 +68,24 @@ flowchart LR
    docker compose up -d
    docker compose ps
    ```
+
+## Generate a dashboard and metrics password
+
+On Debian or Ubuntu, install `htpasswd` and generate a bcrypt hash. Replace `admin` with your chosen username. The command prompts for the password.
+
+```sh
+sudo apt-get install apache2-utils
+htpasswd -nB admin
+```
+
+The output has the form `admin:$2y$...`. Put the username before the colon in `ADMIN_USER` and the complete hash after the colon in `ADMIN_PASSWORD`.
+
+```dotenv
+ADMIN_USER=admin
+ADMIN_PASSWORD='$2y$...'
+```
+
+Replace the placeholder with the generated hash. Compose treats single-quoted `.env` values literally, so copy the dollar signs as printed. Use the original password when signing in to the dashboard or scraping the authenticated HTTPS metrics endpoint.
 
 ## Add an application
 
@@ -85,10 +101,13 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.app-a.rule=Host(`app-a.example.com`)"
       - "traefik.http.routers.app-a.entrypoints=websecure"
+      - "traefik.http.routers.app-a.tls=true"
       - "traefik.http.routers.app-a.tls.certresolver=myresolver"
+      - "traefik.http.routers.app-a.service=app-a"
       - "traefik.http.services.app-a.loadbalancer.server.port=3000"
       - "traefik.http.routers.app-a-http.rule=Host(`app-a.example.com`)"
       - "traefik.http.routers.app-a-http.entrypoints=web"
+      - "traefik.http.routers.app-a-http.service=app-a"
       - "traefik.http.routers.app-a-http.middlewares=redirect-to-https"
 
 networks:
@@ -96,7 +115,7 @@ networks:
     external: true
 ```
 
-Use unique router and service names for each application. Traefik connects directly to the container over `web`, so the application can omit a host port mapping. If labels contain variables such as `${APP_HOST}`, supply them through the shell or a Compose `.env` or `--env-file`; a service-level `env_file` loads variables into the container after label interpolation.
+Use unique router and service names for each application. Traefik connects directly to the container over `web`, so the application can omit a host port mapping. If labels contain variables such as `${APP_HOST}`, supply them through the shell, a Compose `.env` file, or `--env-file`. The service-level `env_file` supplies variables to the container.
 
 ## Troubleshooting
 
